@@ -22,7 +22,7 @@
 
 </div>
 
-在「Prompt 对比」中，左选原版 `L1-N1`、右选入选版 `L6-N1`，可以核对每轮成绩。
+例如顾客说 “Booking for 2 people.”，任务要求从原话完整摘出人数短语。基线五轮都只取了 `2`，入选版五轮都取到金标准 `2 people`。点击报告中的「对比这两版 Prompt」，可以并排看原版与入选版的指令和逐轮成绩。
 
 ## 本地试跑
 
@@ -56,6 +56,15 @@ npm run demo
 
 ### 安装 Skill
 
+在要使用 Prompt Tree 的项目根目录运行（需要 Node.js 22+）。
+
+```sh
+npx --yes skills add acse-bq23/prompt-tree --skill prompttree --agent codex -y
+```
+
+<details>
+<summary>也可以从已克隆的仓库手动安装。</summary>
+
 从刚克隆的 `prompt-tree` 目录执行。把第一行换成目标项目的实际路径。
 
 ```sh
@@ -63,6 +72,8 @@ project="/path/to/your-project"
 mkdir -p "$project/.agents/skills"
 cp -R skills/prompttree "$project/.agents/skills/"
 ```
+
+</details>
 
 ### 在 Codex 中测基线
 
@@ -91,7 +102,19 @@ cp -R skills/prompttree "$project/.agents/skills/"
 
 **初筛领先的版本，在五轮验证后被反超。** 右版初筛领先，左版在验证复测中平均领先 **1.11 个百分点**，按预设规则入选。独立测试中右版领先 **0.17 个百分点**，低于预定的 1 个百分点门槛。[比较左版 L6-N1 与右版 L6-N2][restaurant]
 
-两份报告都可离线阅读。克隆后直接打开 HTML，也可以从报告目录选择语言，在 GitHub 文件页点击 **Download raw file** 保存副本。[报告下载与数据来源](examples/reports/README.md)
+### GoEmotions · 同样做 3,300 道题，值得换版吗？
+
+**保留 L6-N1。** 两版各做五轮，只有一条评论的所有情绪标签都猜对才得分。L6-N1 平均答对 28.14%，L6-N3 为 25.64%，相当于 L6-N1 每轮多答对约 **83 道**。换一批同类题，按 95% 区间估算，每轮优势约 **46～120 道**，高于事先定好的 **33 道**门槛。这个结论只回答两版之间怎么选。同批题上，始终猜中性也能答对 30.03%。[查看判断依据和六层树][goemotions]
+
+三个案例都可离线阅读。[中英文报告下载、逐轮成绩与数据来源](examples/reports/README.md)
+
+## 如何判断一次换版值得信任
+
+验证复测用于选出暂定版本。如果还要从多个强候选中挑挑战者，另外划一批样本做候选对照。在查看最终复验的预测前，写下唯一的候选与对照、两个 Prompt 的指纹、评分器、样本、轮数、批次划分和业务上值得换版的最小差距。反复用同一验证集挑版本会引入选择偏差；评估整套选版流程的泛化能力时，可以使用嵌套交叉验证，在每个外层折重新长树。[模型选择偏差研究](https://www.jmlr.org/papers/v11/cawley10a.html)
+
+**主判断用同一条样本上的准确率差。** 报告候选减对照的平均差，并对请求批次和运行轮次分别有放回抽样，两版共享抽样索引，生成双侧 95% 配对区间。同一批格式错误可能影响整批，多轮回答也共享题目。以 ±1 个百分点为例，区间整体高于 +1 支持换版，整体低于 −1 支持保留，严格落在两条线之间支持业务同档。跨线、触线或有效区间无法估计时，结论为证据不足。该区间针对相同抽样和调用条件下的平均差，不能量化训练数据重合、标注偏好或线上分布变化。[交叉重采样原理](https://arxiv.org/abs/1106.2125)
+
+**辅助检查回答两个具体问题。** 逐次删掉一轮，重新计算平均差，查看是否由个别轮次主导。再把每个请求批次在所有轮次上的两版成绩整体随机互换，检验在「两版可交换」假设下差距是否反常。后一项须假定各批次的交换有效；即使 p 值很小，实际收益仍可能低于换版门槛。辅助检查与主区间分别报告，避免事后挑有利的检验。[NLP 配对检验与适用条件](https://aclanthology.org/P18-1128/)
 
 ## 参与贡献
 
@@ -103,3 +126,5 @@ Prompt Tree 的代码采用 [MIT 许可证](LICENSE)。示例报告中的 Bankin
 
 [restaurant]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/restaurant8k.html
 [banking]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/banking77.html
+
+[goemotions]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/goemotions.html

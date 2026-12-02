@@ -16,7 +16,7 @@ function attachTestReport(run, planFile) {
     const {ids} = C.dataset(path.resolve(base,plan.dataset), plan.id_field || 'case_id');
     const development = new Set(Object.values(store.contract.split_info).flatMap(s => s.ids));
     check(ids.every(id => !development.has(id)), 'Test cases must be unique and disjoint from development splits');
-    const datasetHash = C.hash(ids), versions = new Map(), templates = new Map();
+    const datasetHash = C.hash(ids), versions = new Map(), templates = new Map(), postHoc = new Set();
     const requests = new Set(Object.values(state.runs).map(r => r.request_id));
     const validation = state.finalized.validation_retest;
     for (const row of validation?.ranking || []) for (const s of row.scores) requests.add(s.request_id);
@@ -26,6 +26,7 @@ function attachTestReport(run, planFile) {
       for (const entry of index.receipts) {
         const version = entry.version_id, round = entry.round;
         check(Object.hasOwn(state.versions,version) && Number.isInteger(round) && round >= 1 && round <= plan.rounds, 'Unknown test version or round');
+        if (index.kind === 'post_hoc') postHoc.add(version);
         if (!templates.has(version)) templates.set(version,C.hash(require('./workflow.cjs').loadVersion(store,version).rendered));
         const r = C.readJSON(C.inside(base,entry.result)), m = r.metrics?.[metric];
         check(r.version_id === version && r.template_hash === templates.get(version) &&
@@ -45,7 +46,8 @@ function attachTestReport(run, planFile) {
     }
     const rows = Array.from(versions, ([version_id,scores]) => {
       check(scores.every(Boolean), 'Missing independent test rounds');
-      return {version_id,scores,mean:scores.reduce((sum,s) => sum+s.numerator/s.denominator,0)/scores.length};
+      return {version_id,scores,mean:scores.reduce((sum,s) => sum+s.numerator/s.denominator,0)/scores.length,
+        ...(postHoc.has(version_id) && {post_hoc:true})};
     });
     const panel = {metric,rounds:plan.rounds,cases:ids.length,dataset_hash:datasetHash,rows};
     const locked = rows.find(row => row.version_id === state.finalized.version_id);

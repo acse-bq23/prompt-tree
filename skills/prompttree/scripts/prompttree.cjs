@@ -21,6 +21,7 @@ const help = {
     'node scripts/prompttree.cjs evaluate --run RUN_DIRECTORY --candidate prompt.json --proposal proposal.json --split search --request-id candidate-search',
     'node scripts/prompttree.cjs retest-summary --run RUN_DIRECTORY --retest receipts.json',
     'node scripts/prompttree.cjs report-test --run RUN_DIRECTORY --plan test/report-plan.json',
+    'node scripts/prompttree.cjs report-paired --run RUN_DIRECTORY --plan confirmation/paired-plan.json',
     'node scripts/prompttree.cjs tree-review --run RUN_DIRECTORY',
     'node scripts/prompttree.cjs status --run RUN_DIRECTORY',
     'node scripts/prompttree.cjs finalize --run RUN_DIRECTORY --version VERSION_ID --reason plateau [--review decisions.json] [--retest receipts.json]'
@@ -55,6 +56,10 @@ async function main() {
   if (command === 'retest-summary') {
     if (!input.retest) throw new ToolError('INVALID_INPUT','Provide --retest receipts.json');
     return require('../lib/retest.cjs').summarizeRetest(S.open(path.resolve(input.run)),input.retest);
+  }
+  if (command === 'report-paired') {
+    if (!input.plan) throw new ToolError('INVALID_INPUT','Provide a paired comparison plan');
+    return require('../lib/paired.cjs').attachPaired(input.run,input.plan);
   }
   if (command === 'report-test') {
     if (!input.plan) throw new ToolError('INVALID_INPUT','Provide --plan with the project test receipt indexes');

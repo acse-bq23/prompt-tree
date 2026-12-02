@@ -62,7 +62,8 @@ function exportReport(store) {
     accuracy_report:contract.project.baseline_accuracy_report ? source(contract.project.baseline_accuracy_report) : null
   };
   const testPanel = store.events.findLast(e => e.type === 'PROJECT_TEST_REPORT')?.data;
-  const manifest = { schema_version:'prompttree-probe-result-v1', tool_version:C.VERSION,
+  const paired = store.events.findLast(e => e.type === 'PAIRED_CONFIRMATION')?.data;
+  const manifest = { ...(paired && {paired_confirmation:paired}), schema_version:'prompttree-probe-result-v1', tool_version:C.VERSION,
     project_id:contract.project.project_id, experiment_id:contract.experiment_id, contract_hash:contract.contract_hash, software_hash:contract.software_hash,
     execution_profile:contract.project.execution_profile || null,
     execution_kind:contract.project.execution_kind, objective:contract.task.objective, mode:'probe',

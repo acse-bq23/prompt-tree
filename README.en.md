@@ -22,7 +22,7 @@ A Codex skill that turns failed examples into branches. Compare the edits, score
 
 </div>
 
-Under **Prompt comparison**, pick the original (`L1-N1`) on the left and the selected version (`L6-N1`) on the right to see each round.
+For “Booking for 2 people.” the task asks for the full party-size phrase. The baseline returned `2` in all five rounds. The selected prompt returned the gold span `2 people` every time. Choose **Compare these prompts** in the report to see the instructions and round scores side by side.
 
 ## Run the demo
 
@@ -56,6 +56,15 @@ Start with the prompt your application actually calls and examples with expected
 
 ### Install the skill
 
+Run this in the root of the project where you use Codex (Node.js 22+).
+
+```sh
+npx --yes skills add acse-bq23/prompt-tree --skill prompttree --agent codex -y
+```
+
+<details>
+<summary>Alternatively, install from a local clone.</summary>
+
 From the cloned `prompt-tree` directory, set the first line to your project's path.
 
 ```sh
@@ -63,6 +72,8 @@ project="/path/to/your-project"
 mkdir -p "$project/.agents/skills"
 cp -R skills/prompttree "$project/.agents/skills/"
 ```
+
+</details>
 
 ### Run a baseline in Codex
 
@@ -91,7 +102,19 @@ For details on splitting data, revisiting branches, and resuming an interrupted 
 
 **Five validation repeats reversed the screening order.** The right version led in screening. The left averaged **1.11 percentage points** higher on validation and was selected. On the independent test the right led by **0.17 points**, below the preset one-point margin. [Compare L6-N1 (left) with L6-N2 (right)][restaurant]
 
-Both reports work offline. Open the HTML from a clone, or pick a language in the report directory and choose **Download raw file** on GitHub. The English viewer preserves the original prompts, inputs, and experiment notes. [Report downloads and dataset credits](examples/reports/README.md)
+### GoEmotions · Is the challenger worth switching to?
+
+**Keep L6-N1.** Both prompts answered the same 3,300 comments five times. A prediction had to match the entire set of emotion labels to count. L6-N1 averaged 28.14% accuracy and L6-N3 averaged 25.64%, about **83 more correct answers per round** for L6-N1. Its estimated lead of **46–120 answers** (95% interval) cleared the preset **33-answer** threshold. Absolute accuracy was low for both prompts. Always predicting neutral scored 30.03% on the same comments. [Explore the decision and six-level tree][goemotions]
+
+All three reports work offline. [Bilingual downloads, round scores and data credits](examples/reports/README.md)
+
+## Evidence for switching prompts
+
+Repeated validation selects an incumbent. A separate comparison set can select one challenger. Before scoring the final holdout, freeze that pair, prompt hashes, evaluator, dataset, model settings, batch membership, rounds and smallest worthwhile gain. To estimate the performance of the *selection procedure* across new samples, nested cross-validation would regrow the tree in each outer fold. [Research on selection bias](https://www.jmlr.org/papers/v11/cawley10a.html)
+
+Report the candidate-minus-incumbent accuracy difference on the same items. Estimate a two-sided 95% interval by resampling request batches and rounds, sharing the sampled indices across prompts. With a one-percentage-point margin, an interval strictly above +1 supports switching, one strictly below −1 supports retaining the incumbent, and one strictly inside the band supports practical equivalence. An interval touching or crossing a boundary gives insufficient evidence. The interval addresses sampling and run variation under comparable conditions. Training overlap, annotation policy and traffic shifts need separate evidence. [Crossed bootstrap](https://arxiv.org/abs/1106.2125)
+
+Report leave-one-round-out estimates to see whether any one run drives the result. A paired batch-level randomization test can also ask whether the difference is unusual under exchangeability: swap the two versions for a batch across all rounds together. This auxiliary test requires valid independent batch swaps. A small p-value can coexist with a gain below the practical margin. [Paired tests for NLP](https://aclanthology.org/P18-1128/)
 
 ## Contributing
 
@@ -103,3 +126,5 @@ Prompt Tree’s code is available under the [MIT License](LICENSE). Banking77 an
 
 [restaurant]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/restaurant8k.en.html
 [banking]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/banking77.en.html
+
+[goemotions]: https://livecodes.io/?mode=result&x=https://github.com/acse-bq23/prompt-tree/blob/main/examples/reports/goemotions.en.html

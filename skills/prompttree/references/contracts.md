@@ -89,3 +89,13 @@ node scripts/prompttree.cjs finalize --run RUN --version WINNER_VERSION_ID --rea
 ```
 
 如果全树复盘还要求逐节点结案决定，同时传入 --review。报告中原始树分数用于解释探索过程，锁版依据以复测汇总为准。
+
+## 配对换版复验
+
+`node scripts/prompttree.cjs report-paired --run RUN --plan confirmation/paired-plan.json` 从留出集回执重新计算区间，输出统计 JSON，归档最近一次配对复验，并重新导出报告。验证锁版与先前独立测试面板分别保留。计划字段如下。
+
+- `experiment`、`dataset`、可选 `id_field`、`split`（test 或 confirmation）、`rounds`。
+- `candidate` 和 `incumbent` 为两个已归档的版本 ID。准确率差始终是候选减对照。`margin_pp` 为大于零的实质差距（百分点）。`timing` 取 prespecified 或 retrospective。复核既有决定时，`original_selection` 填该决定选中的版本 ID。
+- `receipts` 为两版所有轮次的数组。每项含 `version_id`、`round`（从 1 起）、`result`（计划目录内的结果文件）以及 `batches`（按实际成功请求分组的样本 ID 数组，如 `[["q1","q2"],["q3"]]`）。从实际回执提取分组。每题独立调用时每组只含一个 ID。
+- 各轮需覆盖同一批样本、沿用相同分组且使用独立请求。结果文件提供模板指纹、逐题 `case_id` 与布尔值 `failed`、完整覆盖及 accuracy 分子和分母。仅有汇总均值时，报告保留描述性比较。若共享同一会话或用户等更高层相关性，需按实际抽样单位另拟统计方案。
+- 方法 paired-crossed-percentile-v1 对批次和轮次独立有放回抽样 50,000 次，使用同一组抽样索引比较两版，以抽中题数为分母，取 2.5% 和 97.5% 的经验分位数。固定种子 20261127。任一维不足两个单位，或重采样全无变异时，区间记为 null，状态为 inconclusive。分类使用未舍入端点，恰好触及门槛时为 inconclusive。

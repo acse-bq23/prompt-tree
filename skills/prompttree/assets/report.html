@@ -39,7 +39,6 @@ header .logomark{background:#f6f8ed;border-radius:6px}
 header nav{display:flex;gap:6px}header nav a{color:#ecf2e8;text-decoration:none;font-size:13px;padding:5px 10px;border-radius:5px}
 header nav a:hover,header nav a:focus-visible{background:#365642}.heading{padding:27px 0}.heading #kind{display:block;margin-bottom:5px;color:#516d58;font-size:12px;font-weight:600}
 .stats{padding:10px 16px;gap:22px;background:#edf2e8;border-radius:0 8px 8px 0}.panel{box-shadow:0 6px 22px #29402709}summary:focus-visible,.stream:focus-visible{outline:2px solid #567c5e;outline-offset:-2px}
-.casegroups:has(.casegroup[open]){grid-template-columns:1fr}
 .casegroup>summary{padding:12px 16px;font-weight:600}.caseitem{padding:0 14px}
 .caseitem>summary{padding:10px 3px;font-size:13px;color:#344d3b}
 .caseitem>summary b{font-weight:600}.casePreview{display:inline-block;vertical-align:bottom;margin-left:14px;max-width:min(68%,65ch);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#657369;font:13px/1.65 system-ui,sans-serif}
@@ -97,6 +96,33 @@ header nav a:hover,header nav a:focus-visible{background:#365642}.heading{paddin
 .stage{height:min(var(--tree-height,32rem),clamp(13rem,57dvh,43rem));overflow-anchor:none;position:relative}
 .treeCanvas{width:max-content;min-width:100%;min-height:100%;display:grid;place-items:center}
 .stage.zoomed{cursor:grab}.stage.dragging{cursor:grabbing}.stage.dragging *{cursor:inherit}
+.decision{margin:0;border-block:1px solid var(--line);container-type:inline-size;background:#fff;padding:14px 18px 6px}
+.decision[hidden]{display:none}.decisionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.decisionHead h3{font-size:clamp(18px,2vw,24px);margin:0;line-height:1.25;letter-spacing:-.025em}
+.decisionMetric{font:600 19px/1.25 var(--mono);font-variant-numeric:tabular-nums}.decisionMetric small{font:12px system-ui;margin-inline-start:6px}
+.decision p{font-size:13px;margin:6px 0;line-height:1.5;color:#455c4e}
+.resultHero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;border-radius:9px;background:#193b32;color:#fff}
+.resultHero h3{margin:2px 0;font-size:clamp(21px,3cqi,30px);line-height:1.2;color:inherit}
+.resultHero .scope{color:#c8ddd2;font-size:12px}.resultHero .lead{text-align:end;flex-shrink:0}
+.lead strong{font:600 clamp(28px,5cqi,42px)/1 var(--mono);letter-spacing:-.04em}.lead small{display:block;color:#d9e9df;font-size:12px;margin-top:5px}
+.decisionFoot{position:relative}.decisionFoot>a{position:absolute;inset:0 0 auto auto;text-underline-offset:3px}
+.decision summary,.decisionFoot>a{color:#355e49;font-size:13px;cursor:pointer;line-height:36px}
+.decisionFoot summary{width:fit-content}.evidenceMenu{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px;background:#f2f5f1;border-radius:8px;width:fit-content;max-width:100%;margin:4px 0 12px}
+.evidenceMenu button{border:0;border-radius:5px;background:transparent;font-size:13px;color:#476053;padding:5px 10px}
+.evidenceMenu button[aria-pressed=true]{background:#fff;color:#183e31;box-shadow:0 1px 4px #1c403323;font-weight:650}
+.evidencePane{padding:0 0 10px;max-width:72ch}.evidencePane[hidden]{display:none}
+.decision dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;margin:0;font-size:13px}
+.decision dt{color:#52685a}.decision dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.rangeChart{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#f8faf7}
+.rangeTitle{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:13px}
+.rangeTitle strong{font-size:19px;font-variant-numeric:tabular-nums}
+.rangeRail{position:relative;height:14px;margin:13px 0 7px;background:#e4ebe5;border-radius:3px}
+.rangeRail i{position:absolute}.rangeZone{inset-block:0;background:#dbcfb2;border-inline:1px dashed #796b4a}
+.rangeBand{height:4px;top:5px;background:#25635a;border-radius:4px}.rangeMean{width:12px;height:12px;top:1px;border:2px solid white;border-radius:50%;background:#184b45;transform:translateX(-50%);box-sizing:border-box}
+.rangeKey{display:flex;gap:5px 17px;flex-wrap:wrap;color:#455c4e;font-size:12px}.rangeKey span::before{content:"";display:inline-block;width:12px;height:4px;background:#25635a;margin-inline-end:5px;vertical-align:middle}.rangeKey .bandKey::before{height:9px;background:#dbcfb2}.rangeKey .meanKey::before{width:8px;height:8px;border-radius:50%;background:#184b45}
+.decision .lockSummary,.decision .testSummary{background:transparent;border:0;padding:0}.pairedBox{margin-block:8px 14px;border-radius:8px}
+@container(max-width:440px){.resultHero{padding:12px;gap:8px}.resultHero h3{font-size:20px}.resultHero .lead{max-width:43%;flex-shrink:1}.evidenceMenu button{padding:5px 7px}}
+@media(prefers-reduced-motion:no-preference){.evidencePane:not([hidden]){animation:eval-in .16s ease-out}}
 </style></head>
 <body>
 <header><div><strong><img class="logomark" src="data:image/png;base64,REPORT_LOGO_BASE64" width="32" height="32" alt="">Prompt Tree</strong><nav aria-label="{{报告导航}}"><a href="#growth">{{生长轨迹}}</a><a href="#comparison">{{版本对比}}</a></nav></div></header>
@@ -104,8 +130,13 @@ header nav a:hover,header nav a:focus-visible{background:#365642}.heading{paddin
 <div class="heading"><div><small id="kind"></small><h1 id="title"></h1><p class="muted" id="objective"></p></div><section class="stats" aria-label="{{验证集概览}}" id="stats"></section></div>
 <div class="grid">
 <section class="panel" id="growth"><div class="panelhead"><div><h2>{{Prompt 生长轨迹}}</h2><small id="stageCaption"></small></div><button id="winnerPath" aria-pressed="false">{{只看选中路径}}</button></div>
-<div id="lockSummary" class="lockSummary" hidden></div>
+<section id="pairedSummary" class="decision" hidden>
+<div id="decisionIntro"></div>
+<div class="decisionFoot"><details><summary>{{查看评测依据}}</summary><div class="evidenceBody">
+<div id="pairedMethod"></div><div id="lockSummary" class="lockSummary" hidden></div>
 <div id="testSummary" class="lockSummary testSummary" hidden></div>
+</div></details><a id="decisionCompare" href="#comparison" hidden>{{对比这两版 Prompt}}</a></div>
+</section>
 <nav id="layerNav" class="layerNav" aria-label="{{每层单次初筛最高分，选择以定位节点}}"></nav>
 <div class="treeTools" role="group" aria-label="{{树视图缩放}}"><button id="zoomOut" aria-label="{{缩小树视图}}" aria-controls="tree">−</button><output id="zoomLevel" aria-label="{{当前缩放比例}}"></output><button id="zoomIn" aria-label="{{放大树视图}}" aria-controls="tree">＋</button><button id="zoomFit" aria-controls="tree" aria-pressed="true">{{适应视窗}}</button></div>
 <div class="stage" id="treeStage" tabindex="0" aria-label="{{可缩放的树视图}}" role="region"><div class="treeCanvas"><svg id="tree" role="group" aria-label="{{从顶部根节点向下生长的 Prompt 探索树}}"></svg></div></div>
@@ -136,8 +167,8 @@ const retest=manifest.validation_retest;
 const byVersion=new Map((retest?.ranking||[]).map(row=>[row.version_id,row]));
 const testPanel=manifest.independent_test;
 const testByVersion=new Map((testPanel?.rows||[]).map(row=>[row.version_id,row]));
-const validationPurpose='{{锁版前，每个候选版本反复回答同一批验证题。看各轮分数能了解模型输出的波动，再用多轮均值和预设门槛决定选哪一版。}}';
-const testPurpose='{{锁版后，用另一批在改 Prompt 和选版时都留出的题，检验原先的优势在新样本上能否保持。即使排名变化，也只记录复验结论，本次锁版决定仍以验证结果为准。}}';
+const validationPurpose='{{先让入围的版本各做几遍同一套题，再用平均成绩选出要保留的版本。}}';
+const testPurpose='{{选好版本后，再用一批之前没用来改提示词或选版本的题，看它在新题上答得怎么样。}}';
 const captions=REPORT_CAPTIONS;
 const byId=new Map(nodes.map(n=>[n.event_id,n]));
 const lineage=id=>{const ids=new Set();while(byId.has(id)&&!ids.has(id)){ids.add(id);id=byId.get(id).parent_event_id;}return ids;};
@@ -157,7 +188,7 @@ if(manifest.validation_retest){
  $('stats').append(box);
  const summary=$('lockSummary'), locked=byVersion.get(manifest.version_id);
  summary.hidden=false;
- summary.append(el('strong',message('{{验证复测 · 为什么选 {0}？}}',r.selected)),el('p',validationPurpose));
+ summary.append(el('strong',message('{{最初为什么选 {0}？}}',r.selected)),el('p',validationPurpose));
  const screened=r.ranking.reduce((a,b)=>b.screening.value>a.screening.value?b:a);
  const margin=r.decision?.policy.min_gain_pp;
  const other=r.ranking.find(row=>row!==locked);
@@ -188,16 +219,113 @@ if(manifest.validation_retest){
 if(testPanel){
  const box=$('testSummary'),c=testPanel.comparison;
  box.hidden=false;
- box.append(el('strong','{{独立测试 · 换一批题后，优势还能保持吗？}}'),el('p',testPurpose));
+ box.append(el('strong','{{换一批题再试，结果怎么样？}}'),el('p',testPurpose));
  let text=testPanel.rows.length+'{{ 个版本，每版 }}'+testPanel.rounds+'{{ 轮，每轮 }}'+testPanel.cases+'{{ 条。}}';
+ const label=v=>{const n=nodes.find(n=>n.version_id===v);return n?.node_id||n?.event_id||v;};
  if(c){
-  const label=v=>{const n=nodes.find(n=>n.version_id===v);return n?.node_id||n?.event_id||v;};
   const score=v=>label(v)+'{{（}}'+pct(testByVersion.get(v).mean)+'{{）}}';
   text+=score(c.locked)+'{{ 与 }}'+score(c.rival)+'{{ 相差 }}'+Math.abs(c.gap_pp).toFixed(2)+'{{ 个百分点。}}';
-  if(c.same_tier!==undefined)text+='{{沿用 }}'+c.margin_pp+'{{ 个百分点门槛，两版}}'+(c.same_tier?'{{测试同档}}':'{{测试分属两档}}')+'{{。}}';
+  if(c.same_tier!==undefined)text+='{{仅比较点估计，按 }}'+c.margin_pp+'{{ 个百分点门槛，两版}}'+(c.same_tier?'{{均值差在门槛内}}':'{{均值差达到门槛}}')+'{{。}}';
  }
  box.append(el('p',text));
+ const added=testPanel.rows.filter(r=>r.post_hoc).map(r=>label(r.version_id));
+ if(added.length)box.append(el('p',message('{{事后补验：{0}。这些版本在查看首批独立测试成绩后加入比较。}}',added.join('{{、}}'))));
  $('notice').textContent='{{锁版依据来自验证集。独立测试成绩由项目在锁版后提供。}}';
+}
+const paired=manifest.paired_confirmation;
+const versionName=id=>{const n=nodes.find(n=>n.version_id===id);return n?.node_id||n?.event_id||id;};
+const signedPP=value=>(value>0?'+':'')+value.toFixed(2);
+function decisionHead(box,title,gap,metricLabel){
+ const head=el('div',undefined,'decisionHead');head.append(el('h3',title));
+ if(Number.isFinite(gap)){
+  const metric=el('span',signedPP(gap),'decisionMetric');metric.append(el('small',metricLabel));head.append(metric);
+ }
+ box.append(head);
+}
+function evidenceMenu(container,views){
+ const nav=el('div',undefined,'evidenceMenu');
+ nav.setAttribute('role','group');nav.setAttribute('aria-label','{{评测详情}}');
+ container.append(nav);
+ const buttons=views.map(([name,pane],index)=>{
+  const button=el('button',name);button.type='button';nav.append(button);
+  pane.classList.add('evidencePane');container.append(pane);
+  button.onclick=()=>select(index);
+  return button;
+ });
+ function select(index){
+  views.forEach(([,pane],i)=>{pane.hidden=i!==index;buttons[i].setAttribute('aria-pressed',String(i===index));});
+ }
+ select(0);
+}
+function pairedView(box,method,e,history=[]){
+ const a=versionName(e.incumbent),b=versionName(e.candidate);
+ const count=n=>n.toLocaleString(document.documentElement.lang,{maximumFractionDigits:1});
+ const questions=pp=>e.cases*pp/100;
+ const rounded=n=>count(Math.abs(n)>=10?Math.round(n):n);
+ const verdict={regression:message('{{保留 {0}}}',a),improvement:message('{{换用 {0}}}',b),equivalent:'{{两版答对的题数差不多}}',inconclusive:'{{暂时看不出该不该换}}'};
+ const hero=el('div',undefined,'resultHero'),title=el('div'),metric=el('div',undefined,'lead');
+ title.append(el('span',message('{{同一批 {0} 道题 · 各做 {1} 轮}}',count(e.cases),e.rounds),'scope'),el('h3',verdict[e.status]));
+ const leader=e.delta_pp>=0?b:a,other=e.delta_pp>=0?a:b;
+ metric.append(el('strong',message('{{约 {0} 道}}',rounded(questions(Math.abs(e.delta_pp))))),el('small',e.delta_pp===0?'{{两版每轮平均差距}}':message('{{{0} 每轮平均多答对}}',leader)));
+ hero.append(title,metric);box.append(hero);
+ if(e.original_selection)box.append(el('p',message('{{上次按当时约定的规则选了 {0}。}}',versionName(e.original_selection))));
+ const why=el('div'),scores=el('div'),audit=el('div');
+ const margin=questions(e.margin_pp);
+ if(e.interval_pp){
+  // Orient the chart to the observed leader so that the range and headline use the same direction.
+  const [low,high]=(e.delta_pp>=0?e.interval_pp:[-e.interval_pp[1],-e.interval_pp[0]]).map(questions);
+  const mean=questions(Math.abs(e.delta_pp)),min=Math.min(low,-margin),max=Math.max(high,margin,mean);
+  const pad=(max-min)*.06||1,position=n=>(n-min+pad)/(max-min+2*pad)*100;
+  const chart=el('div',undefined,'rangeChart'),head=el('div',undefined,'rangeTitle'),rail=el('div',undefined,'rangeRail'),key=el('div',undefined,'rangeKey');
+  head.append(el('span',message('{{每轮答对题数之差 · {0} 减 {1}}}',leader,other)),el('strong',message('{{约 {0} 至 {1} 道}}',rounded(low),rounded(high))));
+  rail.setAttribute('aria-hidden','true');
+  for(const [style,start,end] of [['rangeZone',-margin,margin],['rangeBand',low,high],['rangeMean',mean,mean]]){
+   const mark=el('i',undefined,style);mark.style.left=position(start)+'%';if(style!=='rangeMean')mark.style.width=(position(end)-position(start))+'%';rail.append(mark);
+  }
+  key.append(el('span','{{95% 估计范围}}'),el('span',message('{{同档范围 ±{0} 道}}',count(margin)),'bandKey'),el('span','{{本次平均差距}}','meanKey'));
+  chart.append(head,rail,key);why.append(chart);
+  const reason={equivalent:'{{整个估计范围都在同档范围内，可以按漏答情况和 Prompt 长度选版。}}',inconclusive:'{{这批题还分不清，两版究竟在同一档，还是差到值得换版。}}'};
+  why.append(el('p',reason[e.status]||message('{{即使按估计范围的下限算，{0} 平均每轮多答对的题数也超过 {1} 道的门槛。}}',leader,count(margin))));
+ }else why.append(el('p','{{现有结果还不足以估计换一批题后，两个版本的平均成绩可能差多少。}}'));
+ function rows(pane,items){
+  const dl=el('dl');for(const [label,value] of items)dl.append(el('dt',label),el('dd',value));pane.append(dl);
+ }
+ const accuracy=[[a,pct(e.means[0])],[b,pct(e.means[1])],[message('{{{0} 减 {1}}}',b,a),message('{{{0} 个百分点}}',signedPP(e.delta_pp))]];
+ if(e.interval_pp)accuracy.push(['{{95% 置信区间}}',message('{{{0} 至 {1} 个百分点}}',...e.interval_pp.map(signedPP))]);
+ rows(scores,accuracy);scores.append(el('p','{{准确率是答对题目的比例。每差 1 个百分点，相当于平均每 100 道题差 1 道。}}'));
+ if(e.interval_pp)scores.append(el('p','{{换一批同类题，平均差距会波动。用同样的方法反复取题、计算范围，约 100 次里有 95 次能圈住真实的平均差距。}}'));
+ audit.append(el('p',message('{{逐题看 {0} 相比 {1} 答对的次数}}',b,a)));
+ rows(audit,[['{{更多}}',count(e.case_counts.better)],['{{一样多}}',count(e.case_counts.tied)],['{{更少}}',count(e.case_counts.worse)]]);
+ if(e.draws)audit.append(el('p',message('{{按 {0} 个请求批次和 {1} 轮结果配对重抽 {2} 次，取中间 95% 的分差。随机种子 {3}。}}',count(e.batches),e.rounds,count(e.draws),e.seed)));
+ audit.append(el('p',e.timing==='retrospective'?'{{这套规则是看到成绩后补做的分析。上次选版依据的是当时约定的规则。}}':'{{我们在看这批题的成绩之前，就定好了什么样的差距值得换版。}}'));
+ evidenceMenu(method,[['{{判断依据}}',why],['{{指标说明}}',scores],['{{计算方法}}',audit],...history]);
+}
+function drawPaired(box,e){
+ box.classList.add('decision');
+ const details=el('details'),method=el('div',undefined,'evidenceBody');
+ details.append(el('summary','{{查看评测依据}}'),method);
+ pairedView(box,method,e);box.append(details);
+}
+if(paired||retest||testPanel){
+ const box=$('pairedSummary'),intro=$('decisionIntro'),baseline=manifest.baseline_source?.version_id,locked=manifest.version_id;
+ box.hidden=false;
+ let left=baseline,right=locked;
+ if(paired){
+  const history=[['{{验证复测}}',$('lockSummary')],['{{独立测试}}',$('testSummary')]].filter(([,pane])=>!pane.hidden);
+  pairedView(intro,$('pairedMethod'),paired,history);left=paired.incumbent;right=paired.candidate;
+ }else{
+  if(retest&&testPanel)evidenceMenu($('pairedMethod'),[['{{验证复测}}',$('lockSummary')],['{{独立测试}}',$('testSummary')]]);
+  const held=testByVersion.has(baseline)&&testByVersion.has(locked);
+  const rows=held?testByVersion:byVersion, a=rows.get(baseline), b=rows.get(locked);
+  const gap=a&&b&&baseline!==locked?(b.mean-a.mean)*100:undefined;
+  decisionHead(intro,message('{{验证选定 {0}}}',versionName(locked)),gap,'{{个百分点 · 相对基线}}');
+  if(Number.isFinite(gap))intro.append(el('p',message('{{{0} · 基线 {1} → 入选版 {2}（{3} 轮均值）}}',held?'{{独立测试}}':'{{验证复测}}',pct(a.mean),pct(b.mean),held?testPanel.rounds:retest.rounds)));
+ }
+ const pair=[left,right].map(v=>nodes.find(n=>n.version_id===v));
+ if(left!==right&&pair.every(Boolean)){
+  const link=$('decisionCompare');link.hidden=false;
+  link.onclick=()=>{$('compareBase').value=pair[0].event_id;selectVersion(pair[1].event_id);};
+ }
 }
 const counts=manifest.counts;
 $('counts').textContent='{{共提交评测 }}'+counts.attempts+'{{ 次，实际创建 }}'+counts.evaluations+'{{ 个评测任务。同一版本分别提交搜索集和验证集评测，计为两次提交。}}';
@@ -339,6 +467,9 @@ function appendRoundScore(cell,score){
  cell.append(el('span',pct(score.numerator/score.denominator)),el('small',score.numerator+' / '+score.denominator));
 }
 function renderRoundComparison(panel,left,right){
+ if(paired && left.version_id!==right.version_id && [left,right].every(n=>[paired.incumbent,paired.candidate].includes(n.version_id))){
+  const section=el('section',undefined,'pairedBox');drawPaired(section,paired);panel.append(section);
+ }
  if(!retest&&!testPanel)return;
  const grid=el('div',undefined,'roundPairGrid'), margin=retest?.decision?.policy.min_gain_pp;
  const stages=[
@@ -370,7 +501,7 @@ function renderRoundComparison(panel,left,right){
   const signed=(gap>0?'+':'')+(gap*100).toFixed(2);
   card.append(el('p','{{右版 − 左版　}}'+signed+'{{ 个百分点}}','pairLead'));
   const rule=Number.isFinite(margin)
-   ? '{{两版}}'+(inBand(Math.abs(gap),margin)?'{{同档}}':'{{分属两档}}')+'{{ · 按 }}'+margin+'{{ 个百分点门槛比较本对均值}}'
+   ? '{{仅比较点估计，两版}}'+(inBand(Math.abs(gap),margin)?'{{均值差在门槛内}}':'{{均值差达到门槛}}')+'{{ · 按 }}'+margin+'{{ 个百分点门槛比较本对均值}}'
    : '{{本次未设同档门槛。}}';
   card.append(el('p',rule,'pairRule'));
  }
