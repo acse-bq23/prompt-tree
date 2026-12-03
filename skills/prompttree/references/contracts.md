@@ -35,7 +35,7 @@ policy.editable_paths 为非根 JSON pointer 列表；其余结构和内容保�
 
 Probe 的指标均为 numerator / denominator / value 比率，范围 0–1。denominator 必须大于零；主指标必须在 metrics 列表中。宿主成本未知值为 null。
 
-规则以 id、version、source 固定；候选提案必须引用实际父版本 Search 运行里的失败 case_id。模型生成的解释标为假设。
+规则以 id、version、source 固定。候选提案通过 `运行ID/样本ID` 引用实际父版本的 Search 错例。第一个 `/` 后的完整字符串是样本 ID，例如 `RUN-…/ticket/123/turn/2` 对应 `ticket/123/turn/2`。模型生成的解释标为假设。
 
 预算包含 max_attempts、max_evaluations、max_wall_time_seconds。需要限制整次实验的模型请求总数时，另填 max_target_calls；省略时仅累计用量。基准、原路径对照、候选和重复均计入。mock 可显式设为 0，模拟调用单独统计。
 
@@ -55,9 +55,13 @@ Probe 的指标均为 numerator / denominator / value 比率，范围 0–1。de
 
 退出码 0 本身不表示评测有效。缺失身份、覆盖、用量或指标会记录失败；具有未确认远程副作用时保留 unknown 状态与预算预留。
 
+已确认失败的运行会在导出的 `evaluations/` 中保留运行状态和错误码。执行器写出的原始文件留在实验目录，可用 `result_path` 定位。
+
 ## 停止与正式验证
 
 manifest 的 selected_run_id 引用该版本的首次完整 Validation。提供 --retest 时，validation_retest 独立记录新增轮次的均值、排名及调用量，finalize 核对候选与冻结规则的入选决定一致。reason 为 depth_limit、target_reached、budget_exhausted、plateau、no_valid_candidate、runner_error、operator_stop、cancelled 或 contract_changed。
+
+报告分别展示树探索的 `usage.target_calls`、验证复测的 `validation_retest.target_calls`，以及当前附入的独立测试与配对复验的 `usage.held_out_target_calls`。留出集按回执的 request_id 去重，同一回执用于两种分析时只计一次。历史记录缺少逐请求用量或同一请求的用量互相冲突时，留出集调用量记为 null，显示「待核实」。
 
 顶层验证分全部落后时，depth_limit 不能用于结案；plateau 和 no_valid_candidate 需要 --review 提供当前全树的逐节点决定，随结案事件保存。详见[全树复盘](layers.md#全树复盘)。
 

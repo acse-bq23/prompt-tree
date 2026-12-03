@@ -89,6 +89,11 @@ function validateRendered(value) {
   check(value && Array.isArray(value.messages) && value.messages.length, 'INVALID_TEMPLATE', 'Renderer must return a messages array');
   check(value.messages.every(m => m && ['system','developer','user','assistant','tool'].includes(m.role) && typeof m.content === 'string'), 'INVALID_TEMPLATE', 'Rendered messages need role and string content');
 }
+function parseEvidenceRef(ref) {
+  const separator = typeof ref === 'string' ? ref.indexOf('/') : -1;
+  check(separator > 0 && separator < ref.length - 1, 'INVALID_EVIDENCE', 'Expected a run ID followed by a case ID');
+  return { runId:ref.slice(0,separator), caseId:ref.slice(separator+1) };
+}
 function dataset(file, idField = 'case_id', returnRecords = false) {
   check(fs.statSync(file).size <= 32 * 1024 * 1024, 'RESOURCE_LIMIT', 'Dataset exceeds 32 MiB; create a bounded snapshot');
   const text = fs.readFileSync(file, 'utf8');
@@ -113,4 +118,4 @@ function assertFingerprints(entries) {
   }
 }
 function budgetNumber(value, name) { check(Number.isSafeInteger(value) && value > 0, 'INVALID_BUDGET', name + ' must be a positive integer'); }
-module.exports = { VERSION, ToolError, check, hash, clone, readJSON, writeJSON, atomic, immutable, inside, pointer, validatePolicy, validateCandidate, validateRendered, dataset, fingerprint, assertFingerprints, budgetNumber };
+module.exports = { VERSION, ToolError, check, hash, clone, readJSON, writeJSON, atomic, immutable, inside, pointer, validatePolicy, validateCandidate, validateRendered, parseEvidenceRef, dataset, fingerprint, assertFingerprints, budgetNumber };

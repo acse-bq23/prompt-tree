@@ -9,7 +9,9 @@ fs.appendFileSync('trace.txt', request.request_id + '\n');
 function finish() {
   if (args.fault === 'exit') { process.stderr.write('project error'); process.exitCode = 7; return; }
   if (args.fault === 'missing') return;
-  if (args.fault === 'json') { fs.writeFileSync(args.output, '{'); return; }
+  if (args.fault === 'json' || (args.fault === 'candidate-json' && candidate.messages[0].content.includes('allrows'))) {
+    fs.writeFileSync(args.output, '{'); return;
+  }
   const cases = records.map(row => {
     const prediction = candidate.messages[0].content.includes('allrows') ? row.input : row.input.slice(0, 1);
     return { case_id:row.case_id, failed:JSON.stringify(prediction) !== JSON.stringify(row.expected), prediction, expected:row.expected };

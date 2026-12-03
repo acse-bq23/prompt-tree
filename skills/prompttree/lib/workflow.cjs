@@ -302,9 +302,9 @@ async function evaluate(input, lockedStore) {
         C.check(Array.isArray(proposal.evidence_refs) && proposal.evidence_refs.length && Array.isArray(proposal.rule_refs) && proposal.rule_refs.length,
           'INVALID_PROPOSAL', 'Search failure and business rule references are required');
         for (const ref of proposal.evidence_refs) {
-          const [runId, caseId, extra] = String(ref).split('/');
+          const {runId, caseId} = C.parseEvidenceRef(ref);
           const run = state.runs[runId];
-          C.check(!extra && run?.status === 'succeeded' && run.split === 'search' && run.version_id === parent.version_id,
+          C.check(run?.status === 'succeeded' && run.split === 'search' && run.version_id === parent.version_id,
             'INVALID_EVIDENCE', 'Evidence must come from the actual parent search run');
           const evidence = C.readJSON(C.inside(root, run.result_path)).cases?.find(c => c.case_id === caseId);
           C.check(evidence && evidence.failed === true, 'INVALID_EVIDENCE', 'Referenced case is not a recorded parent failure');

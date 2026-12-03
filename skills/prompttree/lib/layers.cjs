@@ -219,7 +219,7 @@ async function runNode(store, node, level) {
   if (!baseline) {
     const parent = snapshot(store).flatMap(batch=>batch.nodes).find(n=>n.status==='completed' && n.event_id===node.parent_event_id);
     const refs = C.readJSON(inputs.proposal).evidence_refs;
-    C.check(Array.isArray(refs) && refs.length && refs.every(r=>typeof r === 'string' && r.split('/')[0]===parent.search_run_id),
+    C.check(Array.isArray(refs) && refs.length && refs.every(ref => C.parseEvidenceRef(ref).runId === parent.search_run_id),
       'INVALID_EVIDENCE', 'Use this parent node’s Search receipt');
   }
   const result = {};

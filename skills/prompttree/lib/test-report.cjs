@@ -17,6 +17,7 @@ function attachTestReport(run, planFile) {
     const development = new Set(Object.values(store.contract.split_info).flatMap(s => s.ids));
     check(ids.every(id => !development.has(id)), 'Test cases must be unique and disjoint from development splits');
     const datasetHash = C.hash(ids), versions = new Map(), templates = new Map(), postHoc = new Set();
+    const callsByRequest = {};
     const requests = new Set(Object.values(state.runs).map(r => r.request_id));
     const validation = state.finalized.validation_retest;
     for (const row of validation?.ranking || []) for (const s of row.scores) requests.add(s.request_id);
@@ -36,6 +37,7 @@ function attachTestReport(run, planFile) {
         check(typeof r.request_id === 'string' && r.request_id.length && !requests.has(r.request_id) &&
           Number.isSafeInteger(r.usage?.target_calls) && r.usage.target_calls > 0, 'Expected distinct fresh test requests');
         requests.add(r.request_id);
+        callsByRequest[C.hash(r.request_id)] = r.usage.target_calls;
         check(Number.isFinite(m?.value) && Number.isSafeInteger(m.denominator) && m.denominator > 0 && Number.isSafeInteger(m.numerator) &&
           m.numerator >= 0 && m.numerator <= m.denominator && Math.abs(m.value - m.numerator/m.denominator) < 1e-10, 'Invalid test metric');
         if (!versions.has(version)) versions.set(version,Array(plan.rounds).fill(null));
@@ -49,7 +51,7 @@ function attachTestReport(run, planFile) {
       return {version_id,scores,mean:scores.reduce((sum,s) => sum+s.numerator/s.denominator,0)/scores.length,
         ...(postHoc.has(version_id) && {post_hoc:true})};
     });
-    const panel = {metric,rounds:plan.rounds,cases:ids.length,dataset_hash:datasetHash,rows};
+    const panel = {metric,rounds:plan.rounds,cases:ids.length,dataset_hash:datasetHash,rows,calls_by_request:callsByRequest};
     const locked = rows.find(row => row.version_id === state.finalized.version_id);
     const rival = rows.filter(row => row !== locked).sort((a,b) => b.mean-a.mean)[0];
     const margin = validation?.decision?.policy.min_gain_pp;

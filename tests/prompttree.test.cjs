@@ -149,6 +149,26 @@ test('evidence binds to the actual parent failure and approved business rules', 
   await assert.rejects(W.evaluate(candidateInput(f,p,'search','bad-rule')), { code:'INVALID_RULE' });
   assert.equal(W.usage(S.open(f.run)).evaluations,2);
 });
+test('slash-delimited case IDs keep their full identity in proposals and exported evidence', async t => {
+  const f = setup(t), id = 'ticket/123/turn/2';
+  write(path.join(f.dir,'search.json'), [{case_id:id,input:['a','b'],expected:['a','b']}]);
+  f.task.evidence.export_search_cases = true;
+  write(f.taskFile,f.task);
+  await f.prepare();
+  const b = await baseline(f), p = proposal(f,b);
+  p.value.evidence_refs = [b.run_id + '/ticket'];
+  write(p.file,p.value);
+  await assert.rejects(W.evaluate(candidateInput(f,p,'search','truncated')), {code:'INVALID_EVIDENCE'});
+  p.value.evidence_refs = [b.run_id + '/' + id];
+  write(p.file,p.value);
+  const child = await W.evaluate(candidateInput(f,p));
+  assert.equal(child.status,'succeeded');
+  await W.evaluate(candidateInput(f,p,'validation','candidate-validation'));
+  const result = W.finalize({run:f.run,version:child.version_id,reason:'target_reached'});
+  const tree = JSON.parse(fs.readFileSync(path.join(result.output,'evolution.json')));
+  const evidence = tree.nodes.find(n => n.event_id === child.event_id).evidence;
+  assert.deepEqual(evidence,[{reference:p.value.evidence_refs[0],...b.result.cases[0]}]);
+});
 test('baseline and budgets gate execution; exhausted runs can still deliver the baseline', async t => {
   const f = setup(t,{ maxEvaluations:2 }); const ready = await f.prepare();
   await assert.rejects(W.evaluate({ run:f.run, candidate:f.candidateFile, split:'search', requestId:'too-early' }), { code:'BASELINE_REQUIRED' });
@@ -169,6 +189,64 @@ test('a task can omit the aggregate model-call limit and still record usage', as
   const result = await baseline(f);
   assert.equal(result.ok, true);
   assert.equal(W.usage(S.open(f.run)).simulated_calls, 2);
+});
+test('report call counts separate tree and retest use and count shared held-out requests once', async t => {
+  const f = setup(t), experiment = (await f.prepare()).experiment_id;
+  const b = await baseline(f), p = proposal(f,b);
+  const child = await W.evaluate(candidateInput(f,p));
+  await W.evaluate(candidateInput(f,p,'validation','candidate-validation'));
+  const versions = [b.version_id,child.version_id];
+  const save = (name,value) => { const file = path.join(f.dir,name); write(file,value); return file; };
+  const ids = ['held/1','held/2'];
+  save('held.json',ids.map(case_id => ({case_id})));
+  const validation = [], held = [];
+  for (const round of [1,2]) {
+    for (const [index,version_id] of versions.entries()) {
+      const result = 'test-'+index+'-'+round+'.json';
+      const cases = ids.map((case_id,i) => ({case_id,failed:i===index}));
+      save(result,{version_id,template_hash:version_id.slice(2),request_id:result,execution_kind:'real',
+        split:'test',status:'succeeded',coverage:{expected:2,completed:2,failed:0},case_ids:ids,cases,
+        metrics:{accuracy:{numerator:1,denominator:2,value:.5}},usage:{target_calls:round}});
+      held.push({version_id,round,result,batches:ids.map(id=>[id])});
+    }
+    const result = 'retest-'+round+'.json';
+    save(result,{version_id:b.version_id,template_hash:b.version_id.slice(2),request_id:result,execution_kind:'real',
+      split:'validation',status:'succeeded',coverage:{expected:1,completed:1,failed:0},case_ids:['VALIDATION-1'],
+      metrics:{accuracy:{numerator:0,denominator:1,value:0}},usage:{target_calls:4}});
+    validation.push({version_id:b.version_id,round,result});
+  }
+  save('retest-plan.json',{experiment,metric:'accuracy',split:'validation',rounds:2,candidates:[{id:'root',version_id:b.version_id}]});
+  const retest = save('retest-index.json',{plan:'retest-plan.json',receipts:validation});
+  W.finalize({run:f.run,version:b.version_id,reason:'plateau',retest});
+  const {attachTestReport} = require('../skills/prompttree/lib/test-report.cjs');
+  const {attachPaired} = require('../skills/prompttree/lib/paired.cjs');
+  save('test-index.json',{receipts:held.filter(e=>e.version_id===b.version_id)});
+  const testPlan = save('test-plan.json',{experiment,metric:'accuracy',dataset:'held.json',rounds:2,indexes:['test-index.json']});
+  const pairedPlan = save('paired-plan.json',{experiment,incumbent:b.version_id,candidate:child.version_id,
+    dataset:'held.json',split:'test',timing:'retrospective',margin_pp:1,rounds:2,receipts:held});
+  assert.equal(attachTestReport(f.run,testPlan).manifest.usage.held_out_target_calls,3);
+  attachPaired(f.run,pairedPlan);
+  const result = attachTestReport(f.run,testPlan);
+  assert.equal(result.manifest.usage.held_out_target_calls,6);
+  for (const [file,labels] of [[result.report,['树探索调用','验证复测调用','留出集调用（去重）']],
+    [result.report_en,['Tree exploration calls','Validation retest calls','Held-out calls (deduplicated)']]]) {
+    const html = fs.readFileSync(file,'utf8');
+    for (const [i,value] of [0,8,6].entries()) assert.ok(html.includes('<b>'+value+'</b><span>'+labels[i]+'</span>'),labels[i]);
+  }
+  const summary = fs.readFileSync(path.join(result.output,'summary.md'),'utf8');
+  for (const text of ['树探索调用：0','验证复测调用：8','留出集调用（去重）：6']) assert.ok(summary.includes(text),text);
+
+  const store = S.open(f.run);
+  const panel = store.events.findLast(e => e.type === 'PROJECT_TEST_REPORT').data;
+  const {calls_by_request,...legacyPanel} = panel;
+  const conflicting = {...calls_by_request};
+  conflicting[Object.keys(conflicting)[0]]++;
+  for (const historical of [legacyPanel,{...panel,calls_by_request:conflicting}]) {
+    S.append(store,'PROJECT_TEST_REPORT',historical);
+    const exported = W.finalize({run:f.run});
+    assert.equal(exported.manifest.usage.held_out_target_calls,null);
+    assert.match(fs.readFileSync(exported.report_en,'utf8'),/<b>Unverified<\/b><span>Held-out calls/);
+  }
 });
 test('changed protected code and tampered result blobs cannot silently be reused', async t => {
   const f = setup(t); await f.prepare(); const b = await baseline(f), p = proposal(f,b);
@@ -193,6 +271,28 @@ test('coverage, identity, metric, malformed and missing outputs fail distinctly'
     assert.equal(replay.ok,false); assert.equal(W.usage(S.open(f.run)).evaluations,1);
     if (fault === 'usage') assert.equal(W.usage(S.open(f.run)).target_calls,1);
   }
+});
+test('a malformed candidate receipt preserves the failure and permits repeated baseline export', async t => {
+  const f = setup(t,{fault:'candidate-json'});
+  await f.prepare();
+  const b = await baseline(f);
+  const failed = await W.evaluate(candidateInput(f,proposal(f,b)));
+  assert.equal(failed.status,'failed');
+  assert.equal(failed.error.code,'INVALID_JSON');
+  const first = W.finalize({run:f.run,version:b.version_id,reason:'runner_error'});
+  const again = W.finalize({run:f.run});
+  assert.deepEqual(first.manifest,again.manifest);
+  for (const report of [again.report,again.report_en]) {
+    const html = fs.readFileSync(report,'utf8');
+    const tree = JSON.parse(html.match(/id="report-data">([\s\S]*?)<\/script>/)[1]);
+    const record = tree.nodes.flatMap(n => n.runs).find(r => r.run_id === failed.run_id);
+    assert.equal(record.error.code,'INVALID_JSON');
+    assert.equal(tree.manifest.version_id,b.version_id);
+  }
+  const evaluation = JSON.parse(fs.readFileSync(path.join(again.output,'evaluations',failed.run_id+'.json')));
+  assert.equal(evaluation.status,'failed');
+  assert.equal(evaluation.error.code,'INVALID_JSON');
+  assert.equal(fs.readFileSync(path.join(f.run,failed.result_path),'utf8'),'{');
 });
 test('unconfirmed remote outcomes retain reservations and prevent blind retry or finalization', async t => {
   const f = setup(t,{fault:'partial',remote:true,bound:2}); await f.prepare();

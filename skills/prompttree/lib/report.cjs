@@ -43,6 +43,25 @@ function patch(oldText, newText, target) {
   }
   return result.join('\n') + '\n';
 }
+function heldOutCalls(panels) {
+  const requests = new Map();
+  for (const panel of panels) {
+    if (!panel.calls_by_request) return null;
+    for (const [id,calls] of Object.entries(panel.calls_by_request)) {
+      if (requests.has(id) && requests.get(id) !== calls) return null;
+      requests.set(id,calls);
+    }
+  }
+  return [...requests.values()].reduce((sum,calls) => sum+calls,0);
+}
+function modelCallStats(manifest) {
+  const rows = [['树探索调用',manifest.usage.target_calls]];
+  const profile = manifest.execution_profile;
+  if (profile?.mode === 'replay' && Number.isFinite(profile.provider_calls)) rows.push(['原始实测模型调用',profile.provider_calls]);
+  if (manifest.validation_retest) rows.push(['验证复测调用',manifest.validation_retest.target_calls]);
+  if (manifest.independent_test || manifest.paired_confirmation) rows.push(['留出集调用（去重）',manifest.usage.held_out_target_calls]);
+  return rows;
+}
 function exportReport(store) {
   const W = require('./workflow.cjs'), state = S.state(store), { contract } = store;
   C.check(state.finalized, 'NOT_FINALIZED', 'Finalize the selection before export');
@@ -63,11 +82,14 @@ function exportReport(store) {
   };
   const testPanel = store.events.findLast(e => e.type === 'PROJECT_TEST_REPORT')?.data;
   const paired = store.events.findLast(e => e.type === 'PAIRED_CONFIRMATION')?.data;
+  const usage = W.usage(store);
+  const heldOutPanels = [testPanel,paired].filter(Boolean);
+  if (heldOutPanels.length) usage.held_out_target_calls = heldOutCalls(heldOutPanels);
   const manifest = { ...(paired && {paired_confirmation:paired}), schema_version:'prompttree-probe-result-v1', tool_version:C.VERSION,
     project_id:contract.project.project_id, experiment_id:contract.experiment_id, contract_hash:contract.contract_hash, software_hash:contract.software_hash,
     execution_profile:contract.project.execution_profile || null,
     execution_kind:contract.project.execution_kind, objective:contract.task.objective, mode:'probe',
-    created_at:contract.created_at, ...selected, ...(testPanel && {test_status:'project_reported', independent_test:testPanel}), comparison, usage:W.usage(store), limits:contract.task.budget,
+    created_at:contract.created_at, ...selected, ...(testPanel && {test_status:'project_reported', independent_test:testPanel}), comparison, usage, limits:contract.task.budget,
     counts:{ attempts:state.attempts, derivations:state.derivations.length, versions:Object.keys(state.versions).length,
       evaluations:runs.length, cache_reuses:state.reused },
     limitations:[
@@ -85,9 +107,10 @@ function exportReport(store) {
     const parentText = parent ? promptText(W.loadVersion(store, parent.version_id).rendered) : '';
     const linkedRuns = runs.filter(r => r.version_id === event.version_id);
     const evidence = event.evidence_refs.map(ref => {
-      const [runId, caseId] = ref.split('/'), r = state.runs[runId];
-      const found = r?.result_path ? C.readJSON(C.inside(store.root, r.result_path)).cases?.find(c => c.case_id === caseId) : null;
-      return contract.task.evidence?.export_search_cases === true ? { reference:ref, ...(found || {}) } : { reference:ref, details:'Retained in local search evaluation; content export disabled.' };
+      if (contract.task.evidence?.export_search_cases !== true) return { reference:ref, details:'Retained in local search evaluation; content export disabled.' };
+      const {runId, caseId} = C.parseEvidenceRef(ref), r = state.runs[runId];
+      const found = C.readJSON(C.inside(store.root, r.result_path)).cases.find(c => c.case_id === caseId);
+      return { reference:ref, ...found };
     });
     return { ...event, prompt:promptText(version.rendered), diff:diff(parentText, promptText(version.rendered)),
       runs:linkedRuns, evidence };
@@ -131,10 +154,14 @@ function exportReport(store) {
     if (oldText !== newText) C.atomic(path.join(output, 'integration.patch'), patch(oldText, newText, delivery.target_path));
   }
   for (const run of runs) {
-    if (!run.result_path) continue;
+    const destination = path.join(output, 'evaluations/' + run.run_id + '.json');
+    if (run.status !== 'succeeded') {
+      C.writeJSON(destination, run);
+      continue;
+    }
     const raw = C.readJSON(C.inside(store.root, run.result_path));
     if (run.split !== 'search' || contract.task.evidence?.export_search_cases !== true) delete raw.cases;
-    C.writeJSON(path.join(output, 'evaluations/' + run.run_id + '.json'), raw);
+    C.writeJSON(destination, raw);
   }
   const title = contract.project.execution_kind === 'mock' ? '模拟 Probe' : 'Probe';
   const summary = '# ' + contract.project.project_id + ' · ' + title + '\n\n' +
@@ -143,9 +170,10 @@ function exportReport(store) {
     '- 停止原因：' + selected.stop_reason + '\n- 目标：' + contract.task.objective + '\n' +
     '- 验证指标：' + metric + '；基准 ' + (comparison.baseline.value * 100).toFixed(2) +
     '% → 候选 ' + (comparison.candidate.value * 100).toFixed(2) + '%\n' +
-    (selected.validation_retest ? '- 锁版复测：' + selected.validation_retest.selected + '，' + selected.validation_retest.rounds + ' 轮平均 ' + (100*(selected.validation_retest.decision?.selected_mean ?? selected.validation_retest.ranking[0].mean)).toFixed(2) + '%，复测回执记录 ' + selected.validation_retest.target_calls + ' 次请求。\n' : '') +
+    (selected.validation_retest ? '- 锁版复测：' + selected.validation_retest.selected + '，' + selected.validation_retest.rounds + ' 轮平均 ' + (100*(selected.validation_retest.decision?.selected_mean ?? selected.validation_retest.ranking[0].mean)).toFixed(2) + '%。\n' : '') +
     (testPanel ? '- 项目独立测试：每版 ' + testPanel.rounds + ' 轮，每轮 ' + testPanel.cases + ' 题，详见树节点。\n' : '- 独立测试：not_tested；正式验收：未判定。\n') +
-    '- 目标模型真实调用：' + manifest.usage.target_calls + '；模拟调用：' + manifest.usage.simulated_calls +
+    modelCallStats(manifest).map(([label,value]) => '- ' + label + '：' + (value ?? '待核实')).join('\n') +
+    '\n- 树探索模拟调用：' + manifest.usage.simulated_calls +
     '；宿主推理用量不可得。\n\n' +
     (contract.project.execution_kind === 'mock' ? '本次数据和模型响应为模拟，分数变化仅用于验证工具链。\n\n' : '') +
     '完整内容位于 optimized-prompt/，含候选与基准快照。按项目已验证的候选入口接入；若有原生文本及 integration.patch，先在隔离副本核对补丁和原流程，回退时恢复基准。未自动修改原项目或发布。\n\n' +
@@ -191,12 +219,15 @@ function renderHTML(model, language = 'zh-CN', captions = {}) {
     return english[label];
   }
   const logo = fs.readFileSync(path.join(__dirname, '../assets/prompt-tree-mark.png'), 'base64');
+  const callStats = modelCallStats(model.manifest).map(([label,value]) =>
+    '<div class="stat"><b>' + (Number.isSafeInteger(value) ? value : translate('待核实')) + '</b><span>' + translate(label) + '</span></div>').join('');
   const template = fs.readFileSync(path.join(__dirname, '../assets/report.html'), 'utf8')
     .replace('<html lang="zh-CN">', '<html lang="' + language + '">')
     .replace(/'\{\{((?:\{\d+\}|[^{}'\n])+?)\}\}'/g, (_, label) => JSON.stringify(translate(label)))
     .replace(/\{\{((?:\{\d+\}|[^{}\n])+?)\}\}/g, (_, label) => translate(label)
       .replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;'))
-    .replace('REPORT_LOGO_BASE64', logo);
+    .replace('REPORT_LOGO_BASE64', logo)
+    .replace('REPORT_CALL_STATS', () => callStats);
   const parents = new Map(model.nodes.map(n => [n.event_id, n]));
   const nodes = model.nodes.map(n => {
     const parent = parents.get(n.parent_event_id);

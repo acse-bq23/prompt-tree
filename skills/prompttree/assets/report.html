@@ -127,7 +127,7 @@ header nav a:hover,header nav a:focus-visible{background:#365642}.heading{paddin
 <body>
 <header><div><strong><img class="logomark" src="data:image/png;base64,REPORT_LOGO_BASE64" width="32" height="32" alt="">Prompt Tree</strong><nav aria-label="{{报告导航}}"><a href="#growth">{{生长轨迹}}</a><a href="#comparison">{{版本对比}}</a></nav></div></header>
 <main>
-<div class="heading"><div><small id="kind"></small><h1 id="title"></h1><p class="muted" id="objective"></p></div><section class="stats" aria-label="{{验证集概览}}" id="stats"></section></div>
+<div class="heading"><div><small id="kind"></small><h1 id="title"></h1><p class="muted" id="objective"></p></div><section class="stats" aria-label="{{评测概览}}" id="stats">REPORT_CALL_STATS</section></div>
 <div class="grid">
 <section class="panel" id="growth"><div class="panelhead"><div><h2>{{Prompt 生长轨迹}}</h2><small id="stageCaption"></small></div><button id="winnerPath" aria-pressed="false">{{只看选中路径}}</button></div>
 <section id="pairedSummary" class="decision" hidden>
@@ -178,10 +178,11 @@ $('kind').textContent=manifest.execution_kind==='mock'?'{{模拟 Probe}}':'{{Pro
 $('title').textContent=manifest.project_id;
 $('objective').textContent=captions.objective||manifest.objective;
 $('notice').textContent=manifest.execution_kind==='mock'?'{{数据与模型响应为模拟。分数变化用于检验工具链，业务效果待真实数据和模型验证。}}':'{{此树记录 Probe 验证集选版结果。独立测试由项目单独记录。}}';
-const sourceCalls=manifest.execution_profile?.mode==='replay'?manifest.execution_profile.provider_calls:null;
-for(const [label,value]of [['{{基准 · }}'+manifest.comparison.metric,pct(manifest.comparison.baseline.value)],[manifest.validation_retest?'{{入选版本 · 初筛}}':'{{入选版本 · 验证集}}',pct(manifest.comparison.candidate.value)],[manifest.validation_retest?'{{初筛相对基准 · 百分点}}':'{{差异 · 百分点}}',(manifest.comparison.delta*100).toFixed(2)],[Number.isFinite(sourceCalls)?'{{原始实测模型调用}}':'{{真实目标模型调用}}',String(Number.isFinite(sourceCalls)?sourceCalls:manifest.usage.target_calls)]]){
- const box=el('div',undefined,'stat');box.append(el('b',value),el('span',label));$('stats').append(box);
+const scores=document.createDocumentFragment();
+for(const [label,value]of [['{{基准 · }}'+manifest.comparison.metric,pct(manifest.comparison.baseline.value)],[retest?'{{入选版本 · 初筛}}':'{{入选版本 · 验证集}}',pct(manifest.comparison.candidate.value)],[retest?'{{初筛相对基准 · 百分点}}':'{{差异 · 百分点}}',(manifest.comparison.delta*100).toFixed(2)]]){
+ const box=el('div',undefined,'stat');box.append(el('b',value),el('span',label));scores.append(box);
 }
+$('stats').prepend(scores);
 if(manifest.validation_retest){
  const r=manifest.validation_retest, box=el('div',undefined,'stat');
  box.append(el('b',pct(r.decision?.selected_mean ?? r.ranking[0].mean)),el('span',r.selected+' · '+r.rounds+'{{ 轮复测均值}}'));

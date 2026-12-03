@@ -54,6 +54,7 @@ function analyze(plan, base, ids) {
   check(!plan.original_selection || versions.includes(plan.original_selection),'Unknown original selection');
   check(Array.isArray(plan.receipts) && plan.receipts.length===2*rounds,'Expected two complete panels');
   const cells=new Map(), requests=new Set(), valid=new Set(ids), gold=new Map(), hashes=[];
+  const callsByRequest = {};
   let groups;
   for (const entry of plan.receipts) {
     const {round,version_id:version}=entry, key=version+'/'+round;
@@ -64,6 +65,7 @@ function analyze(plan, base, ids) {
       Number.isSafeInteger(r.usage?.target_calls) && r.usage.target_calls>0 &&
       typeof r.request_id==='string' && r.request_id.length && !requests.has(r.request_id),'Mismatched receipt or reused request');
     requests.add(r.request_id);
+    callsByRequest[C.hash(r.request_id)] = r.usage.target_calls;
     check(Array.isArray(r.case_ids) && r.case_ids.length===ids.length && new Set(r.case_ids).size===ids.length && r.case_ids.every(id=>valid.has(id)) &&
       Array.isArray(r.cases) && r.cases.length===ids.length,'Incomplete case coverage');
     const scored=new Map();
@@ -103,7 +105,7 @@ function analyze(plan, base, ids) {
   });
   return {...estimate(differences,groups.map(b=>b.length),rounds,margin),incumbent,candidate,
     means:totalByVersion.map(x=>x/(ids.length*rounds)),case_counts:counts,timing:plan.timing,
-    original_selection:plan.original_selection, dataset_hash:C.hash(ids), evidence_hash:C.hash({groups,hashes})};
+    original_selection:plan.original_selection, dataset_hash:C.hash(ids), evidence_hash:C.hash({groups,hashes}), calls_by_request:callsByRequest};
 }
 
 function attachPaired(run, planFile) {
