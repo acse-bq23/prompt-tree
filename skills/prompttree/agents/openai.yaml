@@ -1,4 +1,4 @@
 interface:
   display_name: "Prompt Tree"
   short_description: "定位可优化的 Prompt，利用项目样例评测最小修改并生成离线探索树"
-  default_prompt: "使用 $prompttree 先确认探索层数，再用项目样例逐层评测最小改动并生成探索树。"
+  default_prompt: "使用 $prompttree 按任务目标诊断或评测 Prompt。沿用已确认的层数和预算，按授权执行，交付证据及局限。"
