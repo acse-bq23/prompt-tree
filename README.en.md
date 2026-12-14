@@ -54,6 +54,14 @@ The ticket `payment reversed and login blocked` now gets both `billing` and `acc
 
 Start with the prompt your application actually calls and examples with expected answers or explicit scoring rules. Codex can reuse an evaluator or build an adapter from rules you confirm. [Example with an existing batch evaluation (Chinese)](examples/after-sales/README.md)
 
+### Use an existing Promptfoo project
+
+If your project has Promptfoo installed locally, import a static prompt, a provider and deterministic assertions from `promptfooconfig.yaml`. Import writes the experiment settings and split snapshots without calling a model. Other evaluators and the built-in demo remain dependency-free.
+
+> Use $prompttree to check promptfooconfig.yaml. Import a one-layer experiment and report the search split, validation split and call budget. Leave execution for later.
+
+[Import options and limits (Chinese)](skills/prompttree/references/promptfoo.md) · [Offline two-layer example (Chinese)](examples/promptfoo/README.md)
+
 ### Install the skill
 
 Run this in the root of the project where you use Codex (Node.js 22+).

@@ -17,10 +17,12 @@ test('discovery finds an inline call, fixtures and scorer and respects repositor
   fs.writeFileSync(path.join(root,'service.py'),'def reply():\n    return client.responses.create(...)\n');
   for (const file of ['fixtures.json','scorer.js','prompt.md','private-prompt.md']) fs.writeFileSync(path.join(root,file),'');
   fs.writeFileSync(path.join(root,'.gitignore'),'private-prompt.md\n');
+  fs.writeFileSync(path.join(root,'promptfooconfig.yaml'),'providers: [echo]');
   fs.mkdirSync(path.join(root,'.agents','skills'),{ recursive:true });
   fs.writeFileSync(path.join(root,'.agents/skills/prompt.md'),'');
   const signals = discover(root).signals;
-  assert.deepEqual(signals.map(s => s.file), ['fixtures.json','prompt.md','scorer.js','service.py']);
+  assert.deepEqual(signals.map(s => s.file), ['fixtures.json','prompt.md','promptfooconfig.yaml','scorer.js','service.py']);
+  assert.ok(signals.find(s=>s.file==='promptfooconfig.yaml').roles.includes('promptfoo'));
   assert.deepEqual(signals.at(-1),{ file:'service.py', roles:['callsite'], line:2 });
 });
 test('grouped snapshots are deterministic, complete, disjoint and never overwrite previous output', t => {

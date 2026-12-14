@@ -14,6 +14,7 @@ const help = {
     'node scripts/prompttree.cjs layer-submit --run RUN_DIRECTORY --plan layer.json [--wait]',
     'node scripts/prompttree.cjs layer-resume --run RUN_DIRECTORY --level NUMBER [--wait]',
     'node scripts/prompttree.cjs discover [--workspace DIRECTORY]',
+    'node scripts/prompttree.cjs promptfoo-import --config promptfooconfig.yaml --out NEW_DIRECTORY --max-layers N [--group FIELD] [--prompt-index I] [--provider-index I] [--max-evaluations N] [--mock | --max-target-calls N --accept-declared-bound]',
     'node scripts/prompttree.cjs split --dataset CASES.json --group FIELD [--id FIELD] --out NEW_DIRECTORY',
     'node scripts/prompttree.cjs prepare --project project.json --task task.json --run RUN_DIRECTORY',
     'node scripts/prompttree.cjs prepare --run RUN_DIRECTORY',
@@ -33,6 +34,14 @@ async function main() {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new ToolError('UNSUPPORTED_RUNTIME', 'Node.js 22+ required');
   const command = process.argv[2];
   if (!command || ['--help','help','--version'].includes(command)) return help;
+  if (command === 'promptfoo-import') {
+    const { values } = parseArgs({ args:process.argv.slice(3), options:{
+      config:{type:'string'}, out:{type:'string'}, group:{type:'string'}, 'max-layers':{type:'string'},
+      'prompt-index':{type:'string'}, 'provider-index':{type:'string'}, 'max-evaluations':{type:'string'},
+      'max-target-calls':{type:'string'}, 'accept-declared-bound':{type:'boolean'}, mock:{type:'boolean'}
+    } });
+    return require('../lib/promptfoo.cjs').importSuite(values);
+  }
   const { values } = parseArgs({ args:process.argv.slice(3), strict:true, options:{
     plan:{ type:'string' }, level:{ type:'string' }, wait:{ type:'boolean' },
     workspace:{ type:'string' }, dataset:{ type:'string' }, group:{ type:'string' }, id:{ type:'string' }, out:{ type:'string' },

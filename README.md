@@ -54,6 +54,14 @@ npm run demo
 
 准备项目实际调用的 Prompt，以及有预期答案或明确评分规则的样例。Codex 可以复用已有评测器，也可以按你确认的规则编写适配器。[已有批处理基线的接入示例](examples/after-sales/README.md)
 
+### 已有 Promptfoo 配置
+
+目标项目本地安装了 Promptfoo 时，可以导入已有的 `promptfooconfig.yaml`，沿用选中的模板、provider 和确定性断言。导入只生成实验配置和样本快照，不调用模型。其他评测器和本地演示无需安装 Promptfoo。
+
+> 用 $prompttree 检查当前项目的 promptfooconfig.yaml。先导入一层，核对搜索集、验证集和调用预算，暂不运行模型。
+
+[支持范围、导入命令与预算](skills/prompttree/references/promptfoo.md) · [离线跑两层订单示例](examples/promptfoo/README.md)
+
 ### 安装 Skill
 
 在要使用 Prompt Tree 的项目根目录运行（需要 Node.js 22+）。

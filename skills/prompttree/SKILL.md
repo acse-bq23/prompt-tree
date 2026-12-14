@@ -8,6 +8,8 @@ description: 在新项目中定位值得优化的 Prompt，利用已有样例设
 
 开始先问「这次最多跑几层树？根节点算第 1 层。」用户已给出层数时直接沿用。1 层只测基线。说明预算量级，例如 3 层且每个父节点最多有 3 个方向时，上限为 13 个版本、26 次切分评测，原路径对照和锁版前复测另计；例如 7 个入围版本各复测 5 次，还需 35 次完整 Validation。方向数取决于各节点自己的错误证据。
 
+发现 `promptfooconfig.yaml` 时，先按[可选的 Promptfoo 评测器](references/promptfoo.md)核对目标、切分和断言。获准接入后用 `promptfoo-import` 生成配置和快照。导入与执行分开，已有业务评测器仍可使用。
+
 读取[首次接入](references/intake.md)确定业务控制点、样例、评分、授权预算和停止条件。在 project.prompt_entry 记录实际用于评测的入口。入口由业务源码抽取或多文件合成时，用 project.prompt_sources 列出原文件。项目已有独立批处理基线时，用 project.baseline_accuracy_report 指向该次完整准确率报告，核对其模式、Prompt 和数据版本。把用户确认的正整数层数写入 task.max_layers，按照[配置合同](references/contracts.md)填写两份配置。仅在用户授权时使用 mock。
 
 ## 按轮提交，比较当前与历史分支

@@ -21,6 +21,7 @@ function discover(workspace = '.') {
     const stat = fs.lstatSync(absolute, { throwIfNoEntry:false });
     if (!stat?.isFile() || fs.realpathSync(absolute) !== absolute) continue;
     const roles = [];
+    if (/^promptfooconfig\.ya?ml$/i.test(path.basename(file))) roles.push('promptfoo');
     if (/prompt|instruction|template|\.j(?:2|inja2?)$/i.test(file)) roles.push('prompt');
     if (/fixture|sample|example|golden|dataset|cases|\.jsonl$/i.test(file)) roles.push('examples');
     if (/eval|scor|benchmark|(?:^|[\/._-])tests?(?:[\/._-]|$)/i.test(file)) roles.push('evaluation');

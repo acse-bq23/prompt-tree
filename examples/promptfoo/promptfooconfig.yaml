@@ -1,0 +1,40 @@
+description: 订单通知格式
+providers:
+  - echo
+prompts:
+  - '订单 {{order}}：{{status}}'
+defaultTest:
+  assert:
+    - type: contains
+      value: 已
+tests:
+  - metadata: { case_id: S-format, split: search }
+    vars: { order: A101, status: 已出库 }
+    assert:
+      - type: equals
+        value: '订单 #A101：已出库'
+  - metadata: { case_id: V-format, split: validation }
+    vars: { order: B201, status: 已签收 }
+    assert:
+      - type: equals
+        value: '订单 #B201：已签收'
+  - metadata: { case_id: S-control, split: search }
+    vars: { order: A102, status: 已发货 }
+    assert:
+      - type: contains
+        value: A102：已发货
+  - metadata: { case_id: V-control, split: validation }
+    vars: { order: B202, status: 已入库 }
+    assert:
+      - type: contains
+        value: B202：已入库
+  - metadata: { case_id: S-status, split: search }
+    vars: { order: A103, status: 签收 }
+    assert:
+      - type: contains
+        value: 签收
+  - metadata: { case_id: V-status, split: validation }
+    vars: { order: B203, status: 发货 }
+    assert:
+      - type: contains
+        value: 发货
